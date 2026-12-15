@@ -6,6 +6,13 @@
 
 ![Orbit's banner: the headline "A native workbench for the pi coding agent", the tagline "Chat, review, and commit in one window — the same sessions as the terminal", and macOS, Windows, and Linux listed, beside a screenshot of Orbit's New task page with its projects sidebar, an orbit workspace picker, and the composer set to Build, deepseek-v4.1-flash:1017, and High thinking.](marketing/public/app-preview.webp)
 
+**Note** fork: the official version of the app have several Linux issues:
+* Doesn't draw _ [] x buttons (fixed);
+* Doesn't allow use TAB to switch between the elements of settings etc (fixed);
+* Doesn't allow dragging by the titlebar of the app (fixed)
+
+So if you want smoother Linux experience this might be a good version for you. I don't know if upstream want to take this code, but if so, I'd be happy
+
 **Orbit Pi** is a native desktop workbench for the [pi coding agent](https://github.com/earendil-works/pi) — a chat-style GUI rendered entirely in Rust on GPUI, the GPU-accelerated UI framework Zed is built on. It speaks the pi CLI's RPC protocol directly over stdio: no browser, no webview, no Node.
 
 Sessions you create in Orbit and in the terminal are the same sessions (`~/.pi/agent/sessions/`), managed by pi's own session manager.
