@@ -451,7 +451,9 @@ impl Button {
 /// inside even a 22px button. The label size follows [`button::label_size`]
 /// and an icon inside it takes [`ButtonSize::icon_size`], so every button's
 /// glyph matches its frame. Callers keep colors, border, hover, press, and
-/// click handling.
+/// click handling. The frame reserves the focus edge and paints it under
+/// keyboard focus; a caller that overrides the border sets its colour after
+/// this and keeps the reserved geometry.
 pub(crate) fn button_frame<E: Styled + InteractiveElement>(
     el: E,
     theme: &Theme,
@@ -468,7 +470,7 @@ pub(crate) fn button_frame<E: Styled + InteractiveElement>(
         .whitespace_nowrap()
         .text_size(button::label_size(size).px(theme))
         .line_height(relative(1.))
-        .focus_ring_reserved(theme)
+        .focus_ring(theme)
 }
 
 /// Geometry and focus treatment for an icon-only button; callers own its content and actions.
@@ -483,7 +485,7 @@ pub(crate) fn icon_button_frame<E: Styled + InteractiveElement>(
         .items_center()
         .justify_center()
         .rounded(button::radius(size).px(theme))
-        .focus_ring_reserved(theme)
+        .focus_ring(theme)
 }
 
 /// A text disclosure: a medium, muted label beside a `disclosure_chevron`,

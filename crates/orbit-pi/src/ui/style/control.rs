@@ -215,13 +215,34 @@ pub(crate) trait ControlExt: InteractiveElement + Styled + Sized {
         self.hover(|style| style.opacity(0.9))
     }
 
-    /// The 1px edge a focusable control keeps at rest, transparent. Orbit
-    /// draws no focus ring (keyboard focus still moves, it is just not
-    /// painted), but the edge stays reserved so every control keeps the size
-    /// it was laid out at. A caller that draws its own hairline sets its
-    /// colour after this.
+    /// The 1px edge a focusable control keeps at rest, transparent. The edge
+    /// stays reserved so every control keeps the size it was laid out at;
+    /// [`Self::focus_ring`] paints it for keyboard focus, surfaces that must
+    /// not ring (a text field, the explorer tree) reserve with this and set
+    /// their own colour. A caller that draws its own hairline sets its colour
+    /// after this.
     fn focus_ring_reserved(self, _theme: &Theme) -> Self {
         self.border_1().border_color(gpui::transparent_black())
+    }
+
+    /// The keyboard-focus treatment: the reserved 1px edge turns into the
+    /// [`Theme::focus_ring`] hairline — but only while focus arrived by
+    /// keyboard ([`crate::ui::focus`]). A pointer click focuses the control
+    /// too; the ring must not stay behind the mouse. The element must be a
+    /// focus stop ([`InteractiveElement::track_focus`]) for the refinement to
+    /// ever apply. Call after any base border colour: the refinement paints
+    /// over it while focused, and the geometry never changes.
+    fn focus_ring(self, theme: &Theme) -> Self {
+        let ring = theme.focus_ring;
+        self.border_1()
+            .border_color(gpui::transparent_black())
+            .focus(move |style| {
+                if crate::ui::focus::keyboard_active() {
+                    style.border_color(ring)
+                } else {
+                    style
+                }
+            })
     }
 }
 

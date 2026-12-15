@@ -506,6 +506,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         // Focus traversal: every surface with a focus handle is reachable
         // without the mouse. The composer's `Tab` (autocomplete accept) and
         // the terminal's re-bind below take precedence at their depth.
+        // Ctrl+Tab / Ctrl+Shift+Tab are deliberately left to the session
+        // cycling commands (commands::BINDINGS) — the browser convention.
         KeyBinding::new("tab", FocusNext, None),
         KeyBinding::new("shift-tab", FocusPrev, None),
         // Composer keys only apply while the input is focused.

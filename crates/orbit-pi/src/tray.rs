@@ -115,6 +115,7 @@ pub enum TrayEvent {
     /// A primary click on the icon itself: open the usage panel under it, or
     /// close it if it is open (macOS). `None` when AppKit gave no frame to
     /// anchor to.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     TogglePanel(Option<PanelAnchor>),
 }
 

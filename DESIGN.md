@@ -832,15 +832,20 @@ Do not give two competing actions the same visual weight.
 
 ### Focus
 
-**Orbit paints no focus ring** (a product decision). Keyboard focus still moves —
-Tab, arrows, Enter and Space work everywhere they did — but no control, row or
-field draws a ring, a border change or a fill for it.
+**Keyboard focus is visible.** A focusable control paints its 1px `focus_ring`
+hairline on the reserved edge when focus arrived by keyboard — Tab, Shift-Tab
+and a modal's ring step (`ui::focus::mark_keyboard`) — and a pointer press
+lowers it (`ui::focus::mark_pointer`), so the ring never stays behind the
+mouse. The focus-visible state is one global bit (`ui::focus`); the paint lives
+in `ControlExt::focus_ring`, applied by the button frames, the switch and the
+settings radio group.
 
 - Pointer hover fills `surface_hover`.
-- Controls that used to show a ring keep their 1px edge reserved and transparent
-  (`focus_ring_reserved`), so geometry is identical focused or not.
-- The `focus_ring` palette role remains defined (and contrast-tested) but no component
-  paints it. Reintroducing a ring is a deliberate design change, not a fix.
+- The 1px edge stays reserved, so geometry is identical focused or not
+  (`focus_ring_reserved` reserves the edge; `focus_ring` paints it under
+  keyboard focus).
+- Text fields, the composer included, keep their resting hairline and caret —
+  text focus is the caret, not a ring. The Explorer tree keeps its cursor row.
 - Selection still shows through its own fill (`surface_selected` / `selected_wash`).
 - After dismissing a popover or modal, restore focus to the control that opened it.
 - Opening a contextual panel must not unexpectedly steal focus from the active editor
@@ -1244,7 +1249,7 @@ swap states instantly rather than transitioning.
 | Tooltip appearance | shared tooltip | `Interaction` | opacity only, after the platform's tooltip delay | the card appears at once |
 | Press | button, icon button, chip, segment | `Instant` | the pressed ramp; the toolkit offers no transform for a box, so a press cannot scale | the ramp still applies |
 | Release | the same | settle | back to rest, no overshoot | snap to rest |
-| Focus | field, row, card, dialog | `Instant` (not built) | the ring appears at once; the control reserves that 1px border at rest so no layout moves | ring appears at once |
+| Focus | focused control | `Instant` | the `focus_ring` hairline appears at once — a paint-time refinement, no clock — and only under keyboard focus; the control reserves that 1px border at rest so no layout moves | ring appears at once |
 | Selection | row, tab, segment | `Interaction` | selected wash and ink crossfade, on top of the hover's own fade (`motion::control` owns both) | swap |
 | Disclosure | chevron, expandable section | `Interaction` | the chevron turns a quarter turn (`helpers::disclosure_chevron`); the section's height snaps | rotation completes instantly, height snaps |
 | Picker caret | chip, dropdown trigger | `Interaction` | the trailing caret points down at rest and turns a half turn to point up while the menu is open (`helpers::dropdown_chevron`); the menu opens below the trigger | rotation completes instantly |
@@ -1736,7 +1741,7 @@ accounts for:
 
 - default (`Rest`)
 - hover (`Hover`)
-- focus — not painted: Orbit draws no focus ring
+- focus — keyboard focus paints the reserved 1px edge as the `focus_ring` hairline; pointer focus does not
 - active/pressed (`Pressed`)
 - selected (`Selected`)
 - disabled (`Disabled` — non-interactive, not faded)
@@ -1904,7 +1909,7 @@ them.
 | Type | 11 / 12 / 14 / 16px | `TextSize` |
 | Spacing | 1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48px | `DynamicSpacing` |
 | Separators | 1px | `BORDER_WIDTH` |
-| Focus ring | none painted | the 1px edge stays reserved, transparent |
+| Focus ring | `focus_ring` | the reserved 1px edge paints it under keyboard focus only |
 | Motion | 150 / 200 / 260ms | `Motion` |
 
 ### Verification

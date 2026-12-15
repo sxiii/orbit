@@ -434,7 +434,9 @@ pub(crate) fn ring_step(current: Option<usize>, len: usize, backwards: bool) -> 
 /// Move focus one stop around `stops`, the modal's focusable controls in
 /// order. The modal binds Tab / Shift-Tab in its key context to this, which is
 /// what traps focus inside it: GPUI's own `focus_next` walks the whole window.
+/// Keyboard traversal: the stops may paint their rings.
 pub(crate) fn focus_ring(stops: &[FocusHandle], backwards: bool, window: &mut Window) {
+    crate::ui::focus::mark_keyboard();
     let current = stops.iter().position(|stop| stop.is_focused(window));
     if let Some(next) = ring_step(current, stops.len(), backwards) {
         window.focus(&stops[next]);

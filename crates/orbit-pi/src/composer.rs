@@ -1683,7 +1683,11 @@ fn is_word_char(c: char) -> bool {
 }
 
 fn cx_focus_handle(cx: &mut Context<ComposerInput>) -> FocusHandle {
-    cx.focus_handle()
+    // A text field is a tab stop: Tab must reach it so the caret (its focus
+    // signal, DESIGN.md §Focus) lands in the next field instead of skipping
+    // over it. Pickers and modals still own Tab through their own rings and
+    // `focus_traversal_blocked`, so this only makes plain fields reachable.
+    cx.focus_handle().tab_stop(true)
 }
 
 /// Longest source edge — no wait, the paste gate: at this many lines (or

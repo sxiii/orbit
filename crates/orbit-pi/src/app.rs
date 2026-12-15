@@ -739,6 +739,11 @@ pub struct OrbitApp {
     git_identity_error: Option<String>,
     /// Open dropdown on the settings surface (language / font sizes).
     settings_select: Option<SettingsSelect>,
+    /// One keyboard stop per settings dropdown trigger, created on first
+    /// paint: Tab reaches every select chip, not just the buttons and
+    /// switches around it. Interior mutability keeps the row builders'
+    /// `&self` / `&Context` signatures.
+    settings_select_focus: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<SettingsSelect, FocusHandle>>>,
     /// Filter text for the open settings dropdown.
     settings_filter: Entity<ComposerInput>,
     wallpaper_preset_focus: FocusHandle,
@@ -2778,6 +2783,9 @@ impl OrbitApp {
             git_identity_busy: false,
             git_identity_error: None,
             settings_select: None,
+            settings_select_focus: std::rc::Rc::new(std::cell::RefCell::new(
+                std::collections::HashMap::new(),
+            )),
             settings_filter,
             wallpaper_preset_focus: cx.focus_handle().tab_stop(true),
             settings_search: settings_search.clone(),
@@ -4929,7 +4937,7 @@ struct DefaultModelPushed {
 }
 
 /// Which dropdown is open on the settings surface.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum SettingsSelect {
     Language,
     UiFontSize,
@@ -5023,6 +5031,8 @@ mod session_status;
 mod settings;
 #[cfg(test)]
 mod settings_header_layout_tests;
+#[cfg(test)]
+mod settings_tab_tests;
 mod sidebar;
 mod skills_ui;
 mod subagents_ui;
@@ -5146,6 +5156,8 @@ mod terminal_full_width_tests;
 mod theme_switch_tests;
 #[cfg(test)]
 mod titlebar_layout_tests;
+#[cfg(test)]
+mod unsupported_probe_tests;
 #[cfg(test)]
 mod window_watch_tests;
 #[cfg(test)]

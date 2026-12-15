@@ -63,6 +63,13 @@ fn settings_keyboard_navigation_moves_focus_before_opening_a_section(
         assert!(app.settings_section == SettingsSection::General);
     });
 
+    // The search field is a tab stop now, so it sits between the back button
+    // and the nav list: Tab reaches it first, then the list.
+    cx.simulate_keystrokes("tab");
+    cx.update(|window, cx| {
+        let search = app.read(cx).settings_search.read(cx).focus_handle(cx);
+        assert!(search.is_focused(window), "Tab reaches the search field");
+    });
     cx.simulate_keystrokes("tab");
     cx.update(|window, cx| assert!(app.read(cx).settings_nav_focus.is_focused(window)));
     cx.simulate_keystrokes("down");
@@ -89,6 +96,16 @@ fn settings_keyboard_navigation_moves_focus_before_opening_a_section(
     cx.simulate_keystrokes("home space");
     cx.update(|_, cx| assert!(app.read(cx).settings_section == SettingsSection::General));
 
+    // The search field sits between the back button and the nav, so Shift-Tab
+    // from the nav reaches it first, then the back button.
+    cx.simulate_keystrokes("shift-tab");
+    cx.update(|window, cx| {
+        let search = app.read(cx).settings_search.read(cx).focus_handle(cx);
+        assert!(
+            search.is_focused(window),
+            "Shift-Tab from the nav reaches the search field"
+        );
+    });
     cx.simulate_keystrokes("shift-tab");
     cx.update(|window, cx| assert!(app.read(cx).settings_back_focus.is_focused(window)));
     cx.simulate_event(gpui::KeyUpEvent {

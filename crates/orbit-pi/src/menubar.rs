@@ -140,6 +140,7 @@ pub fn status_fraction(headline: &QuotaHeadline<'_>) -> Option<f32> {
 
 /// How finely [`dial_icon_alpha`] samples each pixel (per axis) to
 /// anti-alias the arcs.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const ICON_SAMPLES: usize = 4;
 
 /// The status item's dial as an alpha mask, `side`×`side`, row-major: the
@@ -147,6 +148,7 @@ const ICON_SAMPLES: usize = 4;
 /// [`ICON_TRACK_ALPHA`], the used arc fully opaque, and a dot sits in the
 /// middle so the ring reads as Orbit's mark. macOS paints a template image's
 /// alpha in the menu bar's own ink, so no colour is chosen here.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn dial_icon_alpha(fraction: f32, side: usize) -> Vec<u8> {
     let s = side as f32;
     let centre = s / 2.;
@@ -200,9 +202,12 @@ pub fn dial_icon_alpha(fraction: f32, side: usize) -> Vec<u8> {
 
 /// The dial starts at the lower left (135°, clockwise on screen) and sweeps
 /// 270°, leaving its gap at the bottom like the panel's gauges.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const ICON_START: f32 = 0.75 * std::f32::consts::PI;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const ICON_SWEEP: f32 = 1.5 * std::f32::consts::PI;
 /// The unused part of the ring: present, but plainly quieter than the used arc.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const ICON_TRACK_ALPHA: f32 = 0.35;
 
 /// Where the panel opens, relative to the top-left of the status item's

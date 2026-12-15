@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Window buttons and header dragging on GNOME Wayland.** GNOME's
+  compositor does not decorate non-GTK windows, so Orbit's window arrived
+  with no minimize/maximize/close buttons and no way to drag it except
+  Alt+drag. On GNOME Wayland Orbit now draws its own caption buttons in the
+  top-right corner — the same row the Windows build uses — and the header
+  strip moves the window through the compositor. Minimize and maximize are
+  sent as xdg-shell toplevel requests (GNOME ignores minimize; KDE honours
+  both), and Close runs Orbit's own close policy, because Wayland has no
+  system close message to post. Decorated sessions — X11 window managers,
+  KDE, wlroots compositors with xdg-decoration — keep their system titlebar
+  exactly as before.
+- **An old `pi` no longer raises a red "Unknown command" banner.** When the
+  running pi does not implement a catalog probe (`get_available_thinking_levels`,
+  `get_available_models`, `get_commands`), Orbit treats the feature
+  as absent and falls back — thinking levels come from the per-model catalog
+  list — instead of reporting a failure. Genuine probe errors still raise the
+  banner.
+- **Keyboard focus is now visible, and Settings controls are reachable with
+  it.** Tab and Shift-Tab (and dialog traversal) paint the `focus_ring`
+  hairline on the focused control's reserved 1px edge — buttons, icon buttons,
+  switches and the Settings radio groups. The ring is keyboard-only: a pointer
+  press lowers the focus modality, so it never trails a mouse click. Text
+  fields keep the caret as their focus signal and the Explorer tree keeps its
+  cursor row. Settings select chips (model, thinking level, and the other
+  `select` controls) and the radio groups (background, palette) are now tab
+  stops: Tab reaches them and Enter or Space (or the arrow keys, inside a
+  radio group) operates them. Text fields are tab stops now: Tab moves from a
+  focused field to the next one — the caret appears there — and onward through
+  the page's ring. Previously the `Composer` autocomplete binding swallowed Tab
+  inside any field (the Default Location field included), so Tab did nothing;
+  it now hands the key to the workbench traversal instead.
+
 ## [0.2.26] - 2026-12-13
 
 - **Changed images show a preview in Review and the Git page.** A changed

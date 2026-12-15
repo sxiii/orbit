@@ -228,6 +228,7 @@ pub(crate) struct ChipButton {
     label_tip: Option<SharedString>,
     applied: bool,
     subdued: bool,
+    focus: Option<gpui::FocusHandle>,
 }
 
 /// What a chip that is not a trigger reports.
@@ -271,7 +272,18 @@ impl ChipButton {
             label_tip: None,
             applied: false,
             subdued: false,
+            focus: None,
         }
+    }
+
+    /// Make the chip a keyboard stop: it tracks `focus`, shows the frame's
+    /// focus treatment, and Enter / Space fire its click handler (GPUI fires
+    /// a focused element's click listeners on those keys). Wire the action
+    /// with [`Self::on_click`] — a mouse-up or mouse-down handler is
+    /// pointer-only. A disabled chip is never a stop.
+    pub(crate) fn focus(mut self, focus: &gpui::FocusHandle) -> Self {
+        self.focus = Some(focus.clone());
+        self
     }
 
     /// Rest the label on muted ink: the qualifier half of a joined pair (the
@@ -416,6 +428,11 @@ impl ChipButton {
         let open = self.open;
         let marked = self.mark.is_some_and(ChipMark::on);
         let mut el = button_frame(div().id(self.id.clone()), theme, self.size);
+        if !self.disabled {
+            if let Some(focus) = &self.focus {
+                el = el.track_focus(focus);
+            }
+        }
         el = if self.disabled && self.style == ChipStyle::Quiet {
             // A quiet chip has no frame at rest, so it gains none when
             // disabled — only the ink drops (the ghost `Button` rule). A

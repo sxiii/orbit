@@ -27,6 +27,10 @@ fn new_task_app(cx: &mut gpui::TestAppContext) -> Entity<OrbitApp> {
             app.sidebar_visible = false;
             app.sidebar_width = px(0.);
             app.current_workspace = Some(std::env::temp_dir());
+            // The launch branch fetch would replace the page's chip state with
+            // this checkout's own git branch (or none of them); the tests set
+            // the branch themselves, so the fetch's result is stale by design.
+            app.branch_fetch = app.branch_fetch.wrapping_add(1);
             assert!(app.transcript.is_empty(), "the page starts empty");
         });
     });

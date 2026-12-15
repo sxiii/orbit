@@ -111,15 +111,18 @@ fn the_remote_chip_looks_like_the_local_selector(cx: &mut gpui::TestAppContext) 
                 name: "main".into(),
                 ahead_behind: None,
             });
+            // Keep the test's branch: the launch fetch may read this
+            // checkout's own git state by now, and a checkout that is not a
+            // repository would drop the chip altogether.
+            app.branch_fetch = app.branch_fetch.wrapping_add(1);
         });
         app
     });
     let mut local_cx = draw(cx, &local);
     let local_chip = local_cx.debug_bounds("branch-chip").expect("local chip");
-    // The app may have read this checkout's own branch by now, with its real
-    // ahead/behind counts (a branch with unpushed commits draws an extra
-    // badge). The remote chip gets exactly what the local one painted, so the
-    // comparison is about the chip, not about this checkout's state.
+    // The remote chip gets exactly what the local one painted (the branch the
+    // test set, above), so the comparison is about the chip's face, not about
+    // the name or its counts.
     let (name, ahead_behind) = cx.update(|cx| {
         let branch = local.read(cx).branch.as_ref();
         (

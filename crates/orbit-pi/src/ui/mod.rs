@@ -38,6 +38,7 @@ pub(crate) mod dialog;
 pub(crate) mod diff;
 pub(crate) mod feedback;
 pub(crate) mod field;
+pub(crate) mod focus;
 pub(crate) mod glyph;
 pub(crate) mod icon;
 pub(crate) mod kbd;

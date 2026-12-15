@@ -537,6 +537,7 @@ fn system_utf8_locale() -> Option<String> {
 
 /// `zh-Hans_CN` / `en_US@rg=cnzzzz` → `zh_CN.UTF-8` / `en_US.UTF-8`.
 #[cfg(unix)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn posix_utf8_locale(identifier: &str) -> Option<String> {
     let base = identifier.split('@').next()?;
     let language = base.split(['-', '_']).next()?;

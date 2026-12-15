@@ -108,6 +108,16 @@ impl OrbitApp {
             // `get_state` re-syncs `busy` from it.
             self.send(CommandBody::GetState, "get_state");
         }
+        // A catalog probe against a pi that does not know the command is not a
+        // failure: the feature is simply absent, and the fallbacks cover it —
+        // per-model `thinking_levels` from the catalog, the bundled command
+        // list. quota and auth probe the same way and stay silent on
+        // "unknown command" (see `quota::is_unsupported_error`); raising a red
+        // banner for an old pi would read as a broken app, not an old one.
+        if Self::is_unsupported_probe(command, error) {
+            self.clear_error_from(command);
+            return;
+        }
         let fallback = tr!("runtime.unspecified_error");
         let detail = error.unwrap_or(&fallback);
         self.set_error_from(
@@ -118,6 +128,23 @@ impl OrbitApp {
                 detail = detail
             ),
         );
+    }
+
+    /// Whether a failed command is a capability probe the running pi simply
+    /// does not implement — `Unknown command`/`unsupported` from the three
+    /// catalog commands sent on connect.
+    fn is_unsupported_probe(command: &str, error: Option<&str>) -> bool {
+        let Some(error) = error else {
+            return false;
+        };
+        let lower = error.to_ascii_lowercase();
+        if !(lower.contains("unknown command") || lower.contains("unsupported")) {
+            return false;
+        }
+        matches!(
+            command,
+            "get_available_thinking_levels" | "get_available_models" | "get_commands"
+        )
     }
 
     /// Send a command to pi. Returns `false` when the write failed (or

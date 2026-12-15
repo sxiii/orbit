@@ -6320,6 +6320,23 @@ fn clamp_cursor(index: usize, count: usize) -> Option<usize> {
     (count > 0).then(|| index.min(count - 1))
 }
 
+/// App control is macOS-only: elsewhere no session controls an app.
+#[cfg(not(target_os = "macos"))]
+impl OrbitApp {
+    pub(crate) fn controlling(&self, _session: &Path) -> Option<String> {
+        None
+    }
+    // MOVED_MARKER
+
+    pub(crate) fn sidebar_computer_marks(&self) -> HashMap<PathBuf, ComputerMark> {
+        HashMap::new()
+    }
+
+    pub(crate) fn stop_computer_on(&mut self, _session: &Path, _cx: &mut Context<Self>) {}
+
+    pub(super) fn end_computer_capabilities(&mut self, _off: super::permissions_ui::CapabilitiesOff) {}
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -7503,18 +7520,3 @@ mod tests {
     }
 }
 
-/// App control is macOS-only: elsewhere no session controls an app.
-#[cfg(not(target_os = "macos"))]
-impl OrbitApp {
-    pub(crate) fn controlling(&self, _session: &Path) -> Option<String> {
-        None
-    }
-
-    pub(crate) fn sidebar_computer_marks(&self) -> HashMap<PathBuf, ComputerMark> {
-        HashMap::new()
-    }
-
-    pub(crate) fn stop_computer_on(&mut self, _session: &Path, _cx: &mut Context<Self>) {}
-
-    pub(super) fn end_computer_capabilities(&mut self, _off: super::permissions_ui::CapabilitiesOff) {}
-}

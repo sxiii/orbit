@@ -916,16 +916,20 @@ impl OrbitApp {
             let search = self.settings_search.read(cx);
             if search.focus_handle(cx).is_focused(window) {
                 if !search.is_composing() {
+                    crate::ui::focus::mark_keyboard();
                     window.focus(&self.settings_nav_focus);
                 }
                 return;
             }
         }
         // Only the main composer owns the completion menu — picker filter
-        // inputs share the `Composer` key context but must never reach it. A
-        // field in a form modal takes Tab as the modal's focus ring instead.
+        // inputs share the `Composer` key context but must never reach it.
+        // This binding outranks the workbench's Tab traversal in that context,
+        // so hand the key to the very step `FocusNext` runs — the modal ring,
+        // blocked surfaces, then the workbench ring — instead of swallowing it:
+        // a settings field with no modal behind it would otherwise trap Tab.
         if !self.input.read(cx).focus_handle(cx).is_focused(window) {
-            self.modal_focus_step(false, window, cx);
+            self.on_focus_next(&crate::FocusNext, window, cx);
             return;
         }
         // Tab can page IME candidates; moving focus here would drop the
@@ -937,6 +941,7 @@ impl OrbitApp {
         // closed, Tab is the workbench's focus-traversal key and must not be
         // swallowed by this binding.
         if !self.commit_autocomplete_if_open(CompletionIntent::Accept, cx) {
+            crate::ui::focus::mark_keyboard();
             window.focus_next();
         }
     }

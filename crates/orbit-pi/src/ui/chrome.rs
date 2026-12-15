@@ -219,8 +219,8 @@ fn caption_button(
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .on_mouse_up(MouseButton::Left, move |_, window, _| {
-                crate::platform::window_command(window, command)
+            .on_mouse_up(MouseButton::Left, move |_, window, cx| {
+                crate::platform::window_command(window, command, cx)
             })
             .tip(label)
             .child(glyph_el),
@@ -233,7 +233,8 @@ fn caption_button(
 /// The press is handed to the OS rather than to GPUI's `WindowControlArea::Drag`
 /// on the platform where the app paints the caption — see
 /// [`platform::start_window_drag`] for why that path is closed to this app.
-/// Elsewhere the platform's own drag area is what moves the window.
+/// Linux asks the compositor to move the window (`Window::start_window_move`);
+/// macOS keeps the platform's own drag area.
 ///
 /// A double-click on a titlebar is the platform's own gesture — zoom, minimise,
 /// or nothing, per System Settings → Desktop & Dock. Because the app paints its
@@ -260,7 +261,16 @@ pub(crate) fn window_drag_region(el: gpui::Div) -> gpui::Div {
             crate::platform::start_window_drag(window)
         })
     }
-    #[cfg(not(windows))]
+    // Linux hands the press to the compositor: `WindowControlArea::Drag` is a
+    // no-op there (no hit-test caption), and GNOME Wayland leaves the window
+    // undecorated, so the strip is the only drag affordance the app has.
+    #[cfg(target_os = "linux")]
+    {
+        el.on_mouse_down(MouseButton::Left, |_, window, _| {
+            window.start_window_move()
+        })
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         el.window_control_area(gpui::WindowControlArea::Drag)
     }

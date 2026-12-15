@@ -713,6 +713,7 @@ impl OrbitApp {
                                 press(
                                     div()
                                         .id("settings-back")
+                                        .debug_selector(|| "settings-back".to_string())
                                         .track_focus(&self.settings_back_focus)
                                         .focus_ring_reserved(&theme)
                                         .w_full()
@@ -8048,6 +8049,17 @@ impl OrbitApp {
             _ => None,
         };
         let chip_this = this.clone();
+        // One keyboard stop per dropdown kind, created on first paint: the
+        // chip is a tab stop like every other settings control, and Enter /
+        // Space run the same toggle a click does (gpui fires a focused
+        // element's click listeners on those keys).
+        let chip_focus = {
+            let mut stops = self.settings_select_focus.borrow_mut();
+            stops
+                .entry(kind)
+                .or_insert_with(|| cx.focus_handle().tab_stop(true))
+                .clone()
+        };
         div()
             .flex()
             .flex_col()
@@ -8059,7 +8071,8 @@ impl OrbitApp {
                     .size(size)
                     .label(label)
                     .open(open)
-                    .selector(id);
+                    .selector(id)
+                    .focus(&chip_focus);
                 let chip = match model_provider {
                     Some(provider) => chip.leading(icon_dyn(
                         provider_icon(provider),
@@ -8074,7 +8087,10 @@ impl OrbitApp {
                         None => chip,
                     },
                 };
-                chip.on_mouse_up(&theme, move |_, window, cx| {
+                // `on_click`, not `on_mouse_up`: a focused chip also fires
+                // its click listeners on Enter / Space, so the keyboard path
+                // opens the dropdown like a click does.
+                chip.on_click(&theme, move |_, window, cx| {
                     chip_this.update(cx, |app, cx| {
                         // A dismissal from this same click's mouse-down
                         // must not immediately re-open (see
@@ -9891,8 +9907,11 @@ fn background_tile(
 
 fn settings_radio_group(el: Stateful<Div>, theme: &Theme) -> Stateful<Div> {
     el.focusable()
-        .border_1()
-        .border_color(gpui::transparent_black())
+        // A Tab stop: the group takes focus as one stop, and the arrow keys
+        // step inside it (`radio_step`). Without the flag the auto-generated
+        // handle stays out of the traversal order and the ring never paints.
+        .tab_stop(true)
+        .focus_ring(theme)
         .rounded(button::RADIUS.px(theme))
         .p(DynamicSpacing::Base04.px(theme))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

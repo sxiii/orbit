@@ -27,6 +27,7 @@ pub struct ExternalApp {
     /// macOS, the executable's full path on Windows. Handed back to
     /// [`open_path_in_app`] together with the [`ExternalApp`] so the platform
     /// can also recover any app-specific arguments.
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     pub target: String,
     pub icon: Arc<Image>,
 }
@@ -1544,6 +1545,7 @@ pub struct Host {
 /// declares. Only the fields the host exposes are filled: Windows reports a
 /// build number, macOS a major/minor pair.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 struct OsVersion {
     major: u32,
     minor: u32,
@@ -1562,6 +1564,7 @@ pub fn host() -> Host {
 }
 
 /// Run `command args`, returning trimmed stdout when it succeeds.
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 fn command_output(command: &str, args: &[&str]) -> Option<String> {
     let mut command = std::process::Command::new(command);
     command.args(args);
@@ -1627,6 +1630,7 @@ fn os_probe() -> Host {
 ///
 /// One rule per platform, in one place, so the probe stays a probe and the
 /// floors are testable without the machine the test runs on.
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 fn unsupported_reason(version: OsVersion) -> Option<String> {
     #[cfg(target_os = "macos")]
     {
@@ -1741,11 +1745,31 @@ pub enum WindowCommand {
     Close,
 }
 
-/// Windows is the one platform where the app paints the caption itself: macOS
-/// gets AppKit's traffic lights inside the transparent titlebar, and Linux
-/// decorates through the window manager. See [`titlebar_options`].
+/// Platforms where the app paints the caption itself: Windows always, and
+/// Linux exactly where the window manager will not decorate — GNOME on
+/// Wayland, which does not implement `zxdg_decoration_manager_v1`, leaving
+/// non-GTK windows (this one included) with no titlebar buttons and no
+/// drag strip of their own. Decorated Linux sessions (X11 window managers,
+/// KDE, wlroots compositors with xdg-decoration) keep their system caption.
+/// See [`titlebar_options`].
 pub fn draws_window_controls() -> bool {
-    cfg!(windows)
+    cfg!(windows) || (cfg!(target_os = "linux") && gnome_wayland_undecorated())
+}
+
+/// Cached `XDG_CURRENT_DESKTOP`/`XDG_SESSION_TYPE` probe for
+/// [`draws_window_controls`]: GNOME on Wayland gets client-side decorations,
+/// every other session decorates through the compositor or window manager.
+/// Read once — the answer cannot change inside a running session.
+#[cfg(target_os = "linux")]
+fn gnome_wayland_undecorated() -> bool {
+    use std::sync::OnceLock;
+    static UNDECORATED: OnceLock<bool> = OnceLock::new();
+    *UNDECORATED.get_or_init(|| {
+        let wayland = std::env::var("XDG_SESSION_TYPE").is_ok_and(|v| v == "wayland");
+        let gnome = std::env::var("XDG_CURRENT_DESKTOP")
+            .is_ok_and(|v| v.to_ascii_uppercase().contains("GNOME"));
+        wayland && gnome
+    })
 }
 
 /// Begin an OS-driven window move, the way grabbing a titlebar does.
@@ -1769,12 +1793,35 @@ pub fn start_window_drag(window: &Window) {
 }
 
 /// Perform [`WindowCommand`] — the same system command the corresponding
-/// caption button sends.
-pub fn window_command(window: &Window, command: WindowCommand) {
+/// caption button sends. Linux needs the `cx` for its close: there is no
+/// system close message to post, so the app's own close policy decides.
+pub fn window_command(window: &mut Window, command: WindowCommand, cx: &mut gpui::App) {
     #[cfg(windows)]
     windows_chrome::command(window, command);
-    #[cfg(not(windows))]
-    let _ = (window, command);
+    #[cfg(target_os = "linux")]
+    linux_chrome::command(window, command, cx);
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = (window, command, cx);
+}
+
+/// The Linux caption's commands. Wayland exposes xdg-shell toplevel requests
+/// (`set_minimized`, `set_maximized`) a compositor may honor or ignore —
+/// GNOME ignores minimize, KDE honors it — and has no close message, so
+/// Close runs the app's own close policy, the decision the window manager's
+/// close button would trigger.
+#[cfg(target_os = "linux")]
+mod linux_chrome {
+    use gpui::{App, Window};
+
+    use super::WindowCommand;
+
+    pub fn command(window: &mut Window, command: WindowCommand, cx: &mut App) {
+        match command {
+            WindowCommand::Minimize => window.minimize_window(),
+            WindowCommand::ToggleMaximize => window.zoom_window(),
+            WindowCommand::Close => crate::main_window::close_with_policy(window, cx),
+        }
+    }
 }
 
 /// The raw `user32` calls behind [`start_window_drag`] and [`window_command`].
@@ -2057,6 +2104,7 @@ pub fn clipboard_image_png() -> Option<Vec<u8>> {
 /// PNG bytes. A buffer that is already a PNG is returned without its trailing
 /// padding: the clipboard reports the allocation size, which is larger than
 /// the file.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn raster_to_png(bytes: &[u8]) -> Option<Vec<u8>> {
     if let Some(png) = png_without_padding(bytes) {
         return Some(png);
@@ -2070,6 +2118,7 @@ pub(crate) fn raster_to_png(bytes: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// The PNG file inside `bytes`, dropping anything after the `IEND` chunk.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 fn png_without_padding(bytes: &[u8]) -> Option<Vec<u8>> {
     if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         return None;

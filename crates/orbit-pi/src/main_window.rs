@@ -261,6 +261,16 @@ fn should_close(window: &mut gpui::Window, cx: &mut App) -> bool {
     }
 }
 
+/// Run the close policy outside the platform's close callback — the app's own
+/// caption button on Linux (no window manager decorates GNOME Wayland) asks
+/// for the same decision the window manager's close button triggers, then
+/// removes the window when the policy says close.
+pub(crate) fn close_with_policy(window: &mut gpui::Window, cx: &mut App) {
+    if should_close(window, cx) {
+        window.remove_window();
+    }
+}
+
 /// The tray icon's labels in the current language.
 fn tray_labels() -> tray::TrayLabels {
     tray::TrayLabels {

@@ -818,6 +818,10 @@ impl Render for OrbitApp {
             .size_full()
             .flex()
             .relative()
+            // A pointer press means pointer intent: no focus ring stays lit
+            // behind the mouse (the root spans the window, so this sees every
+            // click; focus-visible state lives in `ui::focus`).
+            .on_mouse_down(MouseButton::Left, |_, _, _| crate::ui::focus::mark_pointer())
             // Over the Desktop background the root paints nothing: the OS
             // frost behind the window is the canvas, and every pane above it
             // takes its contrast-floored translucent fill.
@@ -3119,7 +3123,10 @@ impl OrbitApp {
     }
 
     /// App control is macOS-only: elsewhere the band has nothing to show.
+    /// Every caller lives in a macOS-only module, so off macOS the stub has
+    /// none.
     #[cfg(not(target_os = "macos"))]
+    #[allow(dead_code)]
     pub(super) fn computer_dock_has_content(&self) -> bool {
         false
     }
@@ -4647,6 +4654,8 @@ impl OrbitApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Keyboard traversal: the focused stop may paint its ring.
+        crate::ui::focus::mark_keyboard();
         if self.modal_focus_step(false, window, cx) {
             return;
         }
@@ -4664,6 +4673,7 @@ impl OrbitApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        crate::ui::focus::mark_keyboard();
         if self.modal_focus_step(true, window, cx) {
             return;
         }
@@ -4798,9 +4808,14 @@ impl OrbitApp {
     }
 
     /// A keyboard-modal surface owns the input while it is open; Tab must not
-    /// walk the focus out from under it.
+    /// walk the focus out from under it. The worktree dialogs (create, rename,
+    /// move, …) are scrim-modal too: their fields share the `Composer` key
+    /// context, so without this the `AutocompleteAccept` fall-through would
+    /// walk the focus out from under the scrim. The Clone variant rings itself
+    /// through its own `CloneDialog` bindings before this is ever consulted.
     fn focus_traversal_blocked(&self) -> bool {
         self.pending_confirm.is_some()
+            || self.worktree_dialog.is_some()
             || self.command_palette.is_some()
             || self.model_selector.is_some()
             || self.branch_picker.is_some()
